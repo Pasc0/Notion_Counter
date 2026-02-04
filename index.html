@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  /* Design-Anpassungen */
+  body { 
+    background-color: transparent; /* Passt sich Notion (Dark/Light) besser an, wenn Hintergrund definiert */
+    background-color: #191919; /* Oder feste Farbe, falls gewünscht */
+    color: white; 
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    height: 100vh; 
+    margin: 0; 
+    overflow: hidden; /* Verhindert Scrollbalken in Notion */
+  }
+
+  .container { 
+    text-align: center; 
+    display: flex;
+    gap: 20px; /* Abstand zwischen den Zahlen */
+  }
+
+  .time-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .number { 
+    font-size: 6vw; /* Skaliert mit der Fensterbreite, damit es groß bleibt */
+    font-weight: 700; 
+    line-height: 1;
+    min-width: 1.5em; /* Verhindert Springen der Zahlen */
+    font-variant-numeric: tabular-nums; /* WICHTIG: Verhindert Wackeln bei Ziffernwechsel */
+  }
+
+  .label { 
+    font-size: 1.2vw; /* Label wächst leicht mit */
+    color: #888; 
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-top: 10px;
+  }
+  
+  /* Mobile Optimierung falls das Widget klein gezogen wird */
+  @media (max-width: 600px) {
+    .number { font-size: 40px; }
+    .label { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="time-unit">
+    <span id="days" class="number">00</span>
+    <span class="label">Tage</span>
+  </div>
+  <div class="time-unit">
+    <span id="hours" class="number">00</span>
+    <span class="label">Std</span>
+  </div>
+  <div class="time-unit">
+    <span id="mins" class="number">00</span>
+    <span class="label">Min</span>
+  </div>
+  <div class="time-unit">
+    <span id="secs" class="number">00</span>
+    <span class="label">Sek</span>
+  </div>
+</div>
+
+<script>
+function getNextMonday() {
+  const now = new Date();
+  const resultDate = new Date();
+  
+  // Logik: Setze auf nächsten Montag (1 = Montag)
+  resultDate.setDate(now.getDate() + (1 + 7 - now.getDay()) % 7);
+  resultDate.setHours(0, 0, 0, 0); 
+
+  // Wenn heute Montag ist und wir schon nach 00:00 sind, nimm nächsten Montag
+  if (resultDate <= now) {
+    resultDate.setDate(resultDate.getDate() + 7);
+  }
+  return resultDate;
+}
+
+function updateTimer() {
+  const now = new Date();
+  const target = getNextMonday();
+  const diff = target - now;
+
+  // Berechnung
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+  // Anzeige-Update
+  document.getElementById("days").innerText = days; // Keine führende Null bei Tagen nötig? Sonst: (days < 10 ? "0" + days : days)
+  document.getElementById("hours").innerText = hours < 10 ? "0" + hours : hours;
+  document.getElementById("mins").innerText = minutes < 10 ? "0" + minutes : minutes;
+  document.getElementById("secs").innerText = seconds < 10 ? "0" + seconds : seconds;
+}
+
+setInterval(updateTimer, 1000);
+updateTimer();
+</script>
+
+</body>
+</html>
