@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
 <head>
+<meta charset="UTF-8">
 <style>
-  /* Design-Anpassungen */
   body { 
-    background-color: transparent; /* Passt sich Notion (Dark/Light) besser an, wenn Hintergrund definiert */
-    background-color: #191919; /* Oder feste Farbe, falls gewünscht */
+    background-color: #191919; 
     color: white; 
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
     display: flex; 
@@ -13,13 +12,39 @@
     align-items: center; 
     height: 100vh; 
     margin: 0; 
-    overflow: hidden; /* Verhindert Scrollbalken in Notion */
+    overflow: hidden; 
   }
 
-  .container { 
-    text-align: center; 
+  /* Hauptcontainer: Jetzt Column für "Untereinander" */
+  .main-wrapper {
     display: flex;
-    gap: 20px; /* Abstand zwischen den Zahlen */
+    flex-direction: column; /* WICHTIG: Untereinander */
+    gap: 8vh; /* Abstand zwischen den beiden Countern */
+    text-align: center;
+    align-items: center;
+  }
+
+  .counter-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Titel-Design (KW / Monat) */
+  .title {
+    font-size: 2.5vh; /* Dynamische Größe basierend auf Höhe */
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    color: #aaa;
+    margin-bottom: 2vh;
+    font-weight: 300;
+  }
+
+  /* Reihe der Zahlen */
+  .timer-row { 
+    display: flex;
+    gap: 20px; 
+    justify-content: center;
   }
 
   .time-unit {
@@ -29,85 +54,139 @@
   }
 
   .number { 
-    font-size: 6vw; /* Skaliert mit der Fensterbreite, damit es groß bleibt */
+    font-size: 8vh; /* Schön groß */
     font-weight: 700; 
     line-height: 1;
-    min-width: 1.5em; /* Verhindert Springen der Zahlen */
-    font-variant-numeric: tabular-nums; /* WICHTIG: Verhindert Wackeln bei Ziffernwechsel */
+    font-variant-numeric: tabular-nums; 
   }
 
   .label { 
-    font-size: 1.2vw; /* Label wächst leicht mit */
-    color: #888; 
+    font-size: 1.5vh; 
+    color: #666; 
     text-transform: uppercase;
-    letter-spacing: 2px;
-    margin-top: 10px;
+    letter-spacing: 1px;
+    margin-top: 5px;
   }
   
-  /* Mobile Optimierung falls das Widget klein gezogen wird */
+  /* Mobile Optimierung */
   @media (max-width: 600px) {
     .number { font-size: 40px; }
-    .label { font-size: 10px; }
+    .title { font-size: 14px; }
   }
 </style>
 </head>
 <body>
 
-<div class="container">
-  <div class="time-unit">
-    <span id="days" class="number">00</span>
-    <span class="label">Tage</span>
+<div class="main-wrapper">
+  
+  <div class="counter-block">
+    <div id="week-title" class="title">WOCHE</div>
+    <div class="timer-row">
+      <div class="time-unit"><span id="w-days" class="number">0</span><span class="label">Tage</span></div>
+      <div class="time-unit"><span id="w-hours" class="number">00</span><span class="label">Std</span></div>
+      <div class="time-unit"><span id="w-mins" class="number">00</span><span class="label">Min</span></div>
+      <div class="time-unit"><span id="w-secs" class="number">00</span><span class="label">Sek</span></div>
+    </div>
   </div>
-  <div class="time-unit">
-    <span id="hours" class="number">00</span>
-    <span class="label">Std</span>
+
+  <div class="counter-block">
+    <div id="month-title" class="title">MONAT</div>
+    <div class="timer-row">
+      <div class="time-unit"><span id="m-days" class="number">0</span><span class="label">Tage</span></div>
+      <div class="time-unit"><span id="m-hours" class="number">00</span><span class="label">Std</span></div>
+      <div class="time-unit"><span id="m-mins" class="number">00</span><span class="label">Min</span></div>
+      <div class="time-unit"><span id="m-secs" class="number">00</span><span class="label">Sek</span></div>
+    </div>
   </div>
-  <div class="time-unit">
-    <span id="mins" class="number">00</span>
-    <span class="label">Min</span>
-  </div>
-  <div class="time-unit">
-    <span id="secs" class="number">00</span>
-    <span class="label">Sek</span>
-  </div>
+
 </div>
 
 <script>
+// --- HELFER: Kalenderwoche berechnen (ISO 8601) ---
+function getWeekNumber(d) {
+    // Kopie des Datums, um das Original nicht zu verändern
+    d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    // Setze auf den nächsten Donnerstag: aktuelles Datum + 4 - aktueller Wochentag
+    // Sonntag ist 0, wird zu 7
+    d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay()||7));
+    // Erster Tag des Jahres
+    var yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+    // Wochennummer berechnen
+    var weekNo = Math.ceil(( ( (d - yearStart) / 86400000) + 1)/7);
+    return weekNo;
+}
+
+// --- UPDATER FÜR TITEL (Einmalig ausführen) ---
+function updateLabels() {
+  const now = new Date();
+  
+  // 1. Kalenderwoche setzen
+  const currentKW = getWeekNumber(now);
+  document.getElementById("week-title").innerText = "KW " + currentKW;
+
+  // 2. Monatsname setzen (Deutsch)
+  const monthName = now.toLocaleString('de-DE', { month: 'long' });
+  document.getElementById("month-title").innerText = monthName.toUpperCase();
+}
+
+// --- LOGIK WOCHE (Montag Reset) ---
 function getNextMonday() {
   const now = new Date();
   const resultDate = new Date();
-  
-  // Logik: Setze auf nächsten Montag (1 = Montag)
   resultDate.setDate(now.getDate() + (1 + 7 - now.getDay()) % 7);
   resultDate.setHours(0, 0, 0, 0); 
-
-  // Wenn heute Montag ist und wir schon nach 00:00 sind, nimm nächsten Montag
-  if (resultDate <= now) {
-    resultDate.setDate(resultDate.getDate() + 7);
-  }
+  if (resultDate <= now) { resultDate.setDate(resultDate.getDate() + 7); }
   return resultDate;
 }
 
-function updateTimer() {
+// --- LOGIK MONAT (1. des nächsten Monats) ---
+function getNextMonth() {
   const now = new Date();
-  const target = getNextMonday();
-  const diff = target - now;
+  let year = now.getFullYear();
+  let month = now.getMonth();
+  
+  if (month === 11) {
+    month = 0;
+    year++;
+  } else {
+    month++;
+  }
+  return new Date(year, month, 1, 0, 0, 0, 0);
+}
 
-  // Berechnung
+// --- TIMER LOOP ---
+function updateTimers() {
+  const now = new Date();
+  
+  // Woche berechnen
+  const targetWeek = getNextMonday();
+  const diffWeek = targetWeek - now;
+  renderTime(diffWeek, "w");
+
+  // Monat berechnen
+  const targetMonth = getNextMonth();
+  const diffMonth = targetMonth - now;
+  renderTime(diffMonth, "m");
+}
+
+function renderTime(diff, prefix) {
+  if (diff < 0) diff = 0;
+
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
   const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
-  // Anzeige-Update
-  document.getElementById("days").innerText = days; // Keine führende Null bei Tagen nötig? Sonst: (days < 10 ? "0" + days : days)
-  document.getElementById("hours").innerText = hours < 10 ? "0" + hours : hours;
-  document.getElementById("mins").innerText = minutes < 10 ? "0" + minutes : minutes;
-  document.getElementById("secs").innerText = seconds < 10 ? "0" + seconds : seconds;
+  document.getElementById(prefix + "-days").innerText = days;
+  document.getElementById(prefix + "-hours").innerText = hours < 10 ? "0" + hours : hours;
+  document.getElementById(prefix + "-mins").innerText = minutes < 10 ? "0" + minutes : minutes;
+  document.getElementById(prefix + "-secs").innerText = seconds < 10 ? "0" + seconds : seconds;
 }
 
-setInterval(updateTimer, 1000);
-updateTimer();
+// Initialisierung
+updateLabels(); // Titel setzen
+setInterval(updateTimers, 1000); // Timer starten
+updateTimers(); // Sofort einmal ausführen
 </script>
 
 </body>
