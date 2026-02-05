@@ -15,11 +15,11 @@
     overflow: hidden;
   }
 
-  /* Hauptcontainer: Jetzt Column für "Untereinander" */
+  /* Hauptcontainer: Column für "Untereinander" */
   .main-wrapper {
     display: flex;
-    flex-direction: column; /* WICHTIG: Untereinander */
-    gap: 8vh; /* Abstand zwischen den beiden Countern */
+    flex-direction: column;
+    gap: 8vh;
     text-align: center;
     align-items: center;
   }
@@ -32,9 +32,9 @@
 
   /* Titel-Design (KW / Monat) */
   .title {
-    font-size: 2.5vh; /* Dynamische Größe basierend auf Höhe */
+    font-size: 2.5vh;
     text-transform: uppercase;
-    letter-spacing: 4px;
+    letter-spacing: 2px; /* Etwas reduziert, damit das Datum Platz hat */
     color: #aaa;
     margin-bottom: 2vh;
     font-weight: 300;
@@ -54,7 +54,7 @@
   }
 
   .number {
-    font-size: 8vh; /* Schön groß */
+    font-size: 8vh;
     font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -104,27 +104,46 @@
 <script>
 // --- HELFER: Kalenderwoche berechnen (ISO 8601) ---
 function getWeekNumber(d) {
-    // Kopie des Datums, um das Original nicht zu verändern
     d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-    // Setze auf den nächsten Donnerstag: aktuelles Datum + 4 - aktueller Wochentag
-    // Sonntag ist 0, wird zu 7
     d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay()||7));
-    // Erster Tag des Jahres
     var yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
-    // Wochennummer berechnen
     var weekNo = Math.ceil(( ( (d - yearStart) / 86400000) + 1)/7);
     return weekNo;
+}
+
+// --- HELFER: Datum formatieren (DD.MM) ---
+function formatDate(d) {
+  let day = d.getDate();
+  let month = d.getMonth() + 1; // Monate sind 0-basiert
+  // Füge führende Null hinzu, wenn < 10
+  if (day < 10) day = '0' + day;
+  if (month < 10) month = '0' + month;
+  return day + '.' + month;
 }
 
 // --- UPDATER FÜR TITEL (Einmalig ausführen) ---
 function updateLabels() {
   const now = new Date();
 
-  // 1. Kalenderwoche setzen
+  // 1. KW berechnen
   const currentKW = getWeekNumber(now);
-  document.getElementById("week-title").innerText = "KW " + currentKW;
 
-  // 2. Monatsname setzen (Deutsch)
+  // 2. Wochenstart (Montag) und -ende (Sonntag) berechnen
+  const currentDay = now.getDay(); // 0 (So) - 6 (Sa)
+  // Differenz zum letzten Montag berechnen (So ist -6, Mo ist 0, Di ist -1 etc.)
+  const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
+
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + diffToMonday); // Setzt Datum auf den Montag der Woche
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6); // Setzt Datum auf den Sonntag der Woche
+
+  // Titel setzen: KW X (DD.MM - DD.MM)
+  document.getElementById("week-title").innerText =
+    `KW ${currentKW} (${formatDate(monday)} - ${formatDate(sunday)})`;
+
+  // 3. Monatsname setzen (Deutsch)
   const monthName = now.toLocaleString('de-DE', { month: 'long' });
   document.getElementById("month-title").innerText = monthName.toUpperCase();
 }
